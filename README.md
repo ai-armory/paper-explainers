@@ -33,6 +33,15 @@ To make one by hand, copy an existing page in `papers/`, replace the content, an
 
 ## Page rules
 
+**Visual first, little prose.** Each page should take ~2 / 4 / 6 minutes to read at the three levels.
+- Level 1: an animated before/after story, finding/fix cards, 3 stat tiles, one takeaway.
+- Level 2: an animated step-by-step flowchart (Play / step / Show all), one visual per key idea,
+  animated result bars, 3 stat tiles, a "use it today" checklist.
+- Level 3: setup cards, evidence charts, one-line equations, a comparison table, limitations and
+  open questions as chips.
+- No paragraph over ~40 words; prefer bullets, cards and charts. Label anything illustrative as "Illustration".
+- Copy `papers/2026-11-pipette.html` as the template (CSS, step-player and bar scripts included).
+
 - Self-contained HTML. It must work offline and print cleanly (all levels show when printed).
 - Every number and claim comes from the paper. Anything that's our own opinion goes under "Open questions"
   or "Using these ideas today".
