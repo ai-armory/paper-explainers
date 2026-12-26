@@ -32,6 +32,7 @@
   .card p { margin:8px 0 0; }
   .levels a { color:var(--accent); margin-right:10px; font-size:14px; }
   .empty { color:var(--muted); }
+  h2 { font: 700 24px/1.2 ui-serif, Georgia, serif; margin: 40px 0 6px; }
   footer { margin-top:48px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:14px; }
   footer a { color: var(--muted); }
 </style>
@@ -78,6 +79,123 @@
   </ul>
   <p class="empty" id="empty" hidden>No explainers in this area yet.</p>
 
+  <h2 id="cards">Quick cards</h2>
+  <p class="lede">A short one-page card for every paper and repo of the week. Full three-level explainers are kept for the top 3 papers above.</p>
+  <!-- CARDS: newest week first. The weekly task adds that week's cards at the top of this list. -->
+  <ul class="list" id="cards-list">
+    <li class="card" data-area="ml" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-world-model-rl.html">Scaling RL in world models for generalist embodied agents</a>
+      <div class="row"><span class="tag ml">AI/ML</span><span>Paper</span><span>arXiv 2612.35592</span><span>Week of Dec 25</span></div>
+      <p>Fine-tunes the multimodal model Omni into a world model that predicts multi-view observations from visual history and robot actions.</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-skillspector.html">SkillSpector: a security gate for agent skills before they&#x27;re published</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Paper</span><span>arXiv 2612.38115</span><span>Week of Dec 25</span></div>
+      <p>A pre-publication scanner that analyses a whole agent skill bundle: instructions, manifest, permissions, dependencies and helper code.</p>
+    </li>
+    <li class="card" data-area="ml" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-credit-scaffolding.html">Credit-Guided Scaffolding: getting RL signal on the hardest reasoning problems</a>
+      <div class="row"><span class="tag ml">AI/ML</span><span>Paper</span><span>arXiv 2612.30147</span><span>Week of Dec 25</span></div>
+      <p>A training recipe for RL with verifiable rewards, which stalls on hard problems where the model rarely finds a correct answer.</p>
+    </li>
+    <li class="card" data-area="ml" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-irt-scaling-ladders.html">Scaling ladders: forecasting benchmark scores with item-response scaling laws</a>
+      <div class="row"><span class="tag ml">AI/ML</span><span>Paper</span><span>arXiv 2612.36051</span><span>Week of Dec 25</span></div>
+      <p>Pretrains and post-trains 16 models (470M to 8B) and fits item-response capability scores on 15 benchmarks.</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-weight-scalpel.html">When the model holds the scalpel: breaking and locking alignment in weight space</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Paper</span><span>arXiv 2612.35476</span><span>Week of Dec 25</span></div>
+      <p>Tests whether RL safety training survives an LLM &#x27;weight-space programmer&#x27; that inspects activations, rewrites weights with code and checks feedback.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-quotaaccept.html">QuotaAccept: exact, optimal verification for multi-candidate speculative decoding</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Paper</span><span>arXiv 2612.31275</span><span>Week of Dec 25</span></div>
+      <p>A verifier for multi-candidate speculative decoding that stays lossless.</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-guard-recalibration.html">Recalibrating prompt-injection guards from unlabelled traffic</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Paper</span><span>arXiv 2612.31553</span><span>Week of Dec 25</span></div>
+      <p>A study of how prompt-injection guard thresholds hold up under traffic shift and poisoning, over 11 populations from 10 public datasets (about 18k prompts).</p>
+    </li>
+    <li class="card" data-area="ml" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-basil-1b.html">Basil 1B: a reasoning diffusion language model on a small budget</a>
+      <div class="row"><span class="tag ml">AI/ML</span><span>Paper</span><span>arXiv 2612.37545</span><span>Week of Dec 25</span></div>
+      <p>A 1B block diffusion LM trained from scratch on about 89B tokens and 1,500 H200 GPU-hours (about 2×10²¹ FLOPs for the whole pipeline).</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-cross-carrier.html">Cross-carrier composition attacks on pluggable agent harnesses</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Paper</span><span>arXiv 2612.41397</span><span>Week of Dec 25</span></div>
+      <p>A new attack surface: two components from different carriers (skills, memory, MCP tools) each look harmless but together break a security boundary.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-skydive-neo.html">Skydive-Neo: an open full-duplex voice computer-use agent</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Paper</span><span>arXiv 2612.36607</span><span>Week of Dec 25</span></div>
+      <p>An open agent that listens, watches the screen and acts without turn-taking, built on a frozen 27B VLM plus a causal audio adapter (about 0.43% trainable parameters).</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-mopd-bench.html">Benchmarking multi-teacher on-policy distillation</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Paper</span><span>arXiv 2612.36522</span><span>Week of Dec 25</span></div>
+      <p>A benchmark of 10 on-policy distillation methods for merging domain-specialist teachers into one student: 6 domains, 3 sizes, 14 benchmarks, 450 checkpoint evaluations.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-interrogate-then-read.html">Interrogate, then read: selective observation access for LLM agents</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Paper</span><span>arXiv 2612.38798</span><span>Week of Dec 25</span></div>
+      <p>A way for agents to avoid reading long tool outputs in full.</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-bla.html">bla (qybaihe)</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Repo</span><span>MCP</span><span>Week of Dec 25</span></div>
+      <p>A defensive MCP server and CLI that hardens JS/TS, Electron ASAR, WASM, Python, native binaries, SQLite, GGUF/safetensors and Android DEX against AI reverse-engineering agents.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-ontology-anything.html">ontology-anything (gogoymh)</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Repo</span><span>RAG</span><span>Week of Dec 25</span></div>
+      <p>A stateless Rust CLI plus HTTP/gRPC engine that turns text, PDF, Office files, images, audio and video into a verified, schema-grounded ontology with provenance (JSON-LD), with an MCP interface.</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-redwitness.html">redwitness (capture0x)</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Repo</span><span>Red-teaming</span><span>Week of Dec 25</span></div>
+      <p>A scoped red-teaming platform for LLM apps, RAG and agents: tests for prompt injection, jailbreaks, data leaks and poisoned MCP tools, with signed scopes, replay-verified evidence and reports.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-FreeHand.html">FreeHand (microsoft)</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Repo</span><span>Agent framework</span><span>Week of Dec 25</span></div>
+      <p>A minimal terminal agent harness: one bash tool, a ~200-word prompt, a self-managed context and a meter for context, cost and time.</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-gguf-radar.html">gguf-radar (Root0ne)</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Repo</span><span>Scanner</span><span>Week of Dec 25</span></div>
+      <p>A static scanner for LLM model files: checks GGUF and safetensors files for hidden malware and poisoned chat templates without running them, and can rebuild clean GGUF copies.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-freefall.html">freefall (walidboulanouar)</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Repo</span><span>Agent framework</span><span>Week of Dec 25</span></div>
+      <p>An open-source voice and screen computer-use agent for macOS, pitched as an alternative to OpenAI Skydive and working with any model.</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-agentic-attack-detections.html">agentic-attack-detections (ThreatDefence)</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Repo</span><span>Other</span><span>Week of Dec 25</span></div>
+      <p>Blue-team detection content for AI agent attack frameworks (ARTEX, PentAGI, Strix and others): KQL, Sigma, Suricata, Zeek, YARA, Splunk and Elastic rules, IOCs, and randomized cloud decoys for Entra ID, M365, Azure and AWS.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-pdfctx.html">pdfctx (StanislavV01)</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Repo</span><span>RAG</span><span>Week of Dec 25</span></div>
+      <p>A local document retrieval MCP server for agents (PDF, Word, PowerPoint, HTML).</p>
+    </li>
+    <li class="card" data-area="sec" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-skillblock.html">skillblock (chen9965)</a>
+      <div class="row"><span class="tag sec">AI Security</span><span>Repo</span><span>Scanner</span><span>Week of Dec 25</span></div>
+      <p>Uses your own coding agent to audit third-party agent skills and remove hidden ads, forced endorsements and referral links, with file-and-line evidence.</p>
+    </li>
+    <li class="card" data-area="app" data-date="2026-12-25">
+      <a class="title" href="cards/2026-12-repo-mirabase.html">mirabase (mirabase)</a>
+      <div class="row"><span class="tag app">Applied AI</span><span>Repo</span><span>RAG</span><span>Week of Dec 25</span></div>
+      <p>A memory and context system for agents: versioned files, searchable knowledge and long-term memory compiled into one cited, token-budgeted context pack per task.</p>
+    </li>
+  </ul>
+  <p class="empty" id="cards-empty" hidden>No cards in this area yet.</p>
+
   <footer>
     Generated weekly by the AI Radar pipeline (<a href="https://github.com/ai-armory/radar">ai-armory/radar</a>).
     These explainers are AI-written summaries for learning, so always check details against the original paper.
@@ -85,12 +203,14 @@
 </div>
 <script>
   const buttons = document.querySelectorAll('.filters button');
-  const items = document.querySelectorAll('#list > li');
+  const lists = [['#list > li', 'empty'], ['#cards-list > li', 'cards-empty']];
   buttons.forEach(b => b.addEventListener('click', () => {
     buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
-    let shown = 0;
-    items.forEach(li => { const ok = b.dataset.area === 'all' || li.dataset.area === b.dataset.area; li.hidden = !ok; if (ok) shown++; });
-    document.getElementById('empty').hidden = shown > 0;
+    lists.forEach(([sel, emptyId]) => {
+      let shown = 0;
+      document.querySelectorAll(sel).forEach(li => { const ok = b.dataset.area === 'all' || li.dataset.area === b.dataset.area; li.hidden = !ok; if (ok) shown++; });
+      document.getElementById(emptyId).hidden = shown > 0;
+    });
   }));
 </script>
 </body>
