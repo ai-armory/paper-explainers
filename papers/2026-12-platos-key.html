@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plato's Key: the shared geometry of language models, explained visually</title>
+<meta name="description" content="A visual, three-level explainer of Plato's Key (arXiv 2612.33762): a closed-form centre-rotate-scale map that lets one frozen LLM use another's hidden state as its own, across 12 models and 8 families.">
+<!-- TEMPLATE: paper-explainers visual v2. Weekly pages copy this structure: hero, 3 tabs, animated flows, stat tiles, charts, collapsible glossary. -->
+<style>
+  :root {
+    --bg:#fbfaf7; --surface:#fff; --ink:#1d1d1b; --muted:#5d5b55; --line:#e4e1d8;
+    --red:#c0461d; --red-soft:#f7e5db; --blue:#1f5fa8; --blue-soft:#e1ebf7; --green:#2b7a44; --green-soft:#e0f0e5;
+    --amber:#a76a00; --amber-soft:#f8ecd3; --code:#f3f1eb; --maxw:820px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#141412; --surface:#1d1d1b; --ink:#ecebe6; --muted:#a9a69c; --line:#34332f;
+      --red:#f08a60; --red-soft:#3a241b; --blue:#7fb2ea; --blue-soft:#1b2939; --green:#7dc88f; --green-soft:#1b3022;
+      --amber:#e6b35a; --amber-soft:#3a2f18; --code:#252421;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:var(--maxw); margin:0 auto; padding:28px 18px 80px; }
+  a { color:var(--red); }
+  h1 { font:700 clamp(26px,5vw,38px)/1.15 ui-serif, Georgia, serif; margin:6px 0 10px; letter-spacing:-.01em; }
+  h2 { font:700 22px/1.25 ui-serif, Georgia, serif; margin:36px 0 12px; }
+  .kicker { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--red); font-weight:700; }
+  .meta { color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .meta a { color:var(--muted); }
+  .back { font-size:14px; }
+  .muted { color:var(--muted); }
+  .small { font-size:13px; }
+
+  .tldr { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0 6px; }
+  .tldr div { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:14.5px; }
+  .tldr b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
+  .tldr .p b { color:var(--red); } .tldr .i b { color:var(--blue); } .tldr .r b { color:var(--green); }
+  @media (max-width:620px){ .tldr { grid-template-columns:1fr; } }
+  .readtime { font-size:12px; color:var(--muted); margin-top:6px; }
+
+  .tabs { position:sticky; top:0; z-index:9; background:var(--bg); padding:10px 0; margin:22px 0 4px; border-bottom:1px solid var(--line); display:flex; gap:6px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; padding:7px 13px; border-radius:999px; cursor:pointer; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+  .tabs button[aria-selected="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  button:focus-visible, summary:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+  [role="tabpanel"][hidden] { display:none; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:620px){ .grid2 { grid-template-columns:1fr; } }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .card h4 { margin:0 0 6px; font-size:15px; display:flex; gap:8px; align-items:center; }
+  .card p { margin:0; font-size:14.5px; }
+  .card.red { border-color:var(--red); background:var(--red-soft); }
+  .card.blue { border-color:var(--blue); background:var(--blue-soft); }
+  .card.green { border-color:var(--green); background:var(--green-soft); }
+  .icon { width:24px; height:24px; flex:none; }
+  ul.tight { margin:6px 0 0; padding-left:18px; } ul.tight li { margin:3px 0; font-size:14.5px; }
+
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:620px){ .stats { grid-template-columns:1fr; } }
+  .stat { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat .lbl { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .stat .val { font:700 26px/1.2 ui-sans-serif, system-ui; font-variant-numeric:tabular-nums; margin-top:4px; }
+  .stat .val .from { color:var(--muted); font-weight:500; font-size:18px; }
+  .stat .val .good { color:var(--green); }
+  .stat .note { font-size:12px; color:var(--muted); }
+
+  .player { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .player svg { width:100%; height:auto; display:block; }
+  .scrollx { overflow-x:auto; }
+  @media (max-width:620px){ .scrollx svg { min-width:620px; } }
+  .ctrl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .ctrl button { font:inherit; font-size:13px; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
+  .ctrl button.primary { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .dots { display:flex; gap:5px; margin-left:auto; }
+  .dots span { width:8px; height:8px; border-radius:50%; background:var(--line); }
+  .dots span.on { background:var(--ink); }
+  .caption { min-height:44px; margin-top:8px; font-size:14.5px; padding:8px 10px; background:var(--bg); border-radius:8px; border-left:3px solid var(--ink); }
+  .node { transition:opacity .35s; }
+  .node rect { transition:stroke-width .35s; }
+  .node.dim { opacity:.3; }
+  .node.active rect { stroke-width:3; }
+  .edge { transition:opacity .35s; }
+  .edge.dim { opacity:.15; }
+  .edge.flow { stroke-dasharray:6 5; animation:dash 1s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset:-22; } }
+
+  .story { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:620px){ .story { grid-template-columns:1fr; } }
+  .chat { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:14px; }
+  .chat h4 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
+  .msg { padding:8px 10px; border-radius:10px; margin:6px 0; opacity:0; transform:translateY(6px); }
+  .msg.show { opacity:1; transform:none; transition:opacity .4s, transform .4s; }
+  .msg.user { background:var(--blue-soft); }
+  .msg.data { background:var(--code); font-family:ui-monospace, Menlo, monospace; font-size:12.5px; }
+  .msg.data mark { background:var(--amber-soft); color:var(--amber); padding:0 2px; border-radius:3px; font-weight:600; }
+  .msg.bad { background:var(--red-soft); color:var(--red); font-weight:600; }
+  .msg.good { background:var(--green-soft); color:var(--green); font-weight:600; }
+  .msg.think { border:1px dashed var(--green); font-size:13px; }
+
+  .bars { display:grid; gap:8px; }
+  .bar { display:grid; grid-template-columns:170px 1fr 52px; gap:8px; align-items:center; font-size:13px; }
+  @media (max-width:520px){ .bar { grid-template-columns:120px 1fr 48px; font-size:12px; } }
+  .track { background:var(--code); border-radius:6px; height:18px; overflow:hidden; }
+  .fill { height:100%; width:0; border-radius:6px; transition:width 1s cubic-bezier(.2,.7,.2,1); }
+  .fill.red { background:var(--red); } .fill.blue { background:var(--blue); } .fill.green { background:var(--green); } .fill.gray { background:var(--muted); }
+  .bar .v { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .chart-title { font-size:13px; font-weight:600; margin:0 0 8px; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:middle; }
+
+  .tokens { display:flex; flex-wrap:wrap; gap:4px; font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+  .tok { padding:3px 6px; border-radius:6px; background:var(--code); transition:background .5s, color .5s; }
+  .tokens.lit .tok.pos { background:var(--green-soft); color:var(--green); }
+  .tokens.lit .tok.neg { background:var(--red-soft); color:var(--red); text-decoration:line-through; }
+  .tokens .tok.pos { opacity:.25; transition:background .5s, color .5s, opacity .5s; }
+  .tokens.lit .tok.pos { opacity:1; }
+
+  .eq { background:var(--code); border-radius:10px; padding:10px 12px; font-family:ui-monospace, Menlo, monospace; font-size:14px; overflow-x:auto; white-space:nowrap; }
+  .eqcard { display:grid; gap:6px; }
+  .eqcard .say { font-size:14px; margin-top:6px; }
+
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font-size:13px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface); }
+  .chip.warn { border-color:var(--amber); background:var(--amber-soft); }
+  details { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:6px 0; }
+  summary { cursor:pointer; font-weight:600; font-size:14.5px; }
+  details p { margin:6px 0 2px; font-size:14px; }
+  .check { padding-left:0; }
+  .check li { list-style:none; margin:6px 0; font-size:14.5px; }
+  .check li::before { content:"✓"; color:var(--green); font-weight:700; margin-right:8px; }
+  footer { margin-top:48px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .msg { opacity:1; transform:none; }
+  }
+  @media print { .tabs, .ctrl { display:none; } [role="tabpanel"][hidden] { display:block; } .msg { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="back"><a href="../index.html">← All explainers</a></p>
+  <div class="kicker">AI/ML · Paper explainer</div>
+  <h1>Plato's Key: one rotation lets an LLM use another LLM's hidden state</h1>
+  <div class="meta">
+    <span>Cheng, Liu, Sul, Baig, Yau, Ré</span><span>Stanford University</span>
+    <span>arXiv <a href="https://arxiv.org/abs/2612.33762">2612.33762</a> · 21 Dec 2026</span>
+    <span>Code: <a href="https://github.com/HazyResearch/platos-key">HazyResearch/platos-key</a></span>
+  </div>
+
+  <div class="tldr">
+    <div class="p"><b>Problem</b>Different LLMs <em>look</em> alike on similarity scores. Can one actually <em>use</em> another's hidden state?</div>
+    <div class="i"><b>Idea</b>A closed-form map: centre, rotate, scale, shift. No training, no warping.</div>
+    <div class="r"><b>Result</b>Keeps a median 72.5% of same-model swap accuracy across 12 LLMs, matching ridge and MLP maps.</div>
+  </div>
+  <div class="readtime">⏱ Plain ~2 min · Engineer ~4 min · Expert ~6 min</div>
+
+  <div class="tabs" role="tablist" aria-label="Explanation level">
+    <button role="tab" id="t-plain" aria-controls="p-plain" aria-selected="true">1 · Plain</button>
+    <button role="tab" id="t-eng" aria-controls="p-eng" aria-selected="false" tabindex="-1">2 · Engineer</button>
+    <button role="tab" id="t-exp" aria-controls="p-exp" aria-selected="false" tabindex="-1">3 · Expert</button>
+  </div>
+
+  <!-- ============================ LEVEL 1 · PLAIN ============================ -->
+  <section role="tabpanel" id="p-plain" aria-labelledby="t-plain">
+    <h2>Can one model borrow another's "thought"?</h2>
+    <div class="story" id="story">
+      <div class="chat">
+        <h4 style="color:var(--red)">❌ Paste it in raw</h4>
+        <div class="msg user">Recipient reads: "The capital of Germany is"</div>
+        <div class="msg data">Donor's hidden state for <mark>"France"</mark> pasted over "Germany", <mark>unchanged</mark></div>
+        <div class="msg bad">Wrong coordinates. It doesn't flip to "Paris" 😕</div>
+      </div>
+      <div class="chat">
+        <h4 style="color:var(--green)">✅ Translate it with Plato's Key</h4>
+        <div class="msg user">Recipient reads: "The capital of Germany is"</div>
+        <div class="msg data">Donor's <mark>"France"</mark> state → centre, rotate, scale, shift → pasted over "Germany"</div>
+        <div class="msg think">Recipient's own later layers look up the fact as usual</div>
+        <div class="msg good">Answers "Paris" ✔</div>
+      </div>
+    </div>
+    <div class="ctrl"><button class="primary" id="replay">▶ Replay</button><span class="small muted">Illustration, after the paper's Figure 1. Raw or randomly rotated states flip ≤1.7% of the time.</span></div>
+
+    <h2>Three things the authors found</h2>
+    <div class="grid2">
+      <div class="card blue">
+        <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M16 4l5 1-1 5"/></svg>Same shape, turned</h4>
+        <p>12 models from 8 families store facts in <b>nearly the same shape</b>. Only position, angle and size differ.</p>
+      </div>
+      <div class="card blue">
+        <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 18h16M7 18V9M12 18V6M17 18V8"/></svg>Fancy maps don't win</h4>
+        <p>Ridge regression and neural-net maps beat it by at most <b>1.2 points</b>, once their output size is fixed.</p>
+      </div>
+      <div class="card blue">
+        <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>"Dark memories" wake up</h4>
+        <p>A donor's state helps a model say facts it <b>knows but misses</b> on a plain prompt.</p>
+      </div>
+      <div class="card blue">
+        <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3"/></svg>Maps chain together</h4>
+        <p>Map A→B, then B→C, and you nearly match a direct A→C map, <b>without running B</b>.</p>
+      </div>
+    </div>
+
+    <h2>The key, in four moves</h2>
+    <div class="grid2">
+      <div class="card green">
+        <h4>🔑 What it does</h4>
+        <ul class="tight"><li><b>Centre:</b> subtract the donor's average state</li><li><b>Rotate:</b> one best-fit rotation</li><li><b>Scale:</b> one number for overall size</li><li><b>Shift:</b> add the recipient's average</li></ul>
+      </div>
+      <div class="card green">
+        <h4>🚫 What it doesn't do</h4>
+        <ul class="tight"><li>No training or gradient steps</li><li>No stretching or bending of the geometry</li><li>Both models stay <b>frozen</b></li><li>→ it only works if the shapes already match</li></ul>
+      </div>
+    </div>
+
+    <h2>Did it work?</h2>
+    <div class="stats">
+      <div class="stat"><div class="lbl">Kept vs a same-model swap</div><div class="val"><span class="good">72.5%</span></div><div class="note">median over 132 model pairs</div></div>
+      <div class="stat"><div class="lbl">Chained A→B→C vs direct</div><div class="val"><span class="good">97.9%</span></div><div class="note">1,320 model triples, B never run</div></div>
+      <div class="stat"><div class="lbl">Dark memories recovered</div><div class="val"><span class="from">9.2%</span> → <span class="good">24.5%</span></div><div class="note">best control → Plato's Key</div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h4>💡 Takeaway</h4><p>Separately trained LLMs seem to share one <b>map of facts</b>. A rotation and a rescale are enough to translate between them.</p></div>
+  </section>
+
+  <!-- ============================ LEVEL 2 · ENGINEER ============================ -->
+  <section role="tabpanel" id="p-eng" aria-labelledby="t-eng" hidden>
+    <h2>Fit once, then swap: step by step</h2>
+    <div class="player" id="pipe">
+      <div class="scrollx">
+      <svg viewBox="0 0 760 330" role="img" aria-labelledby="pt pd">
+        <title id="pt">Plato's Key pipeline</title>
+        <desc id="pd">Fit stage: run both models on shared prompts, collect entity states, centre, rotate with SVD, scale, pick layers. Use stage: run the donor, map its state with the key, patch it into the recipient, which answers with the donor's fact.</desc>
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker>
+        </defs>
+        <rect x="6" y="6" width="400" height="318" rx="14" fill="var(--blue-soft)" opacity=".6"/>
+        <text x="20" y="28" font-size="13" font-weight="700" fill="var(--blue)">Fit once · closed form, offline</text>
+        <rect x="420" y="6" width="334" height="318" rx="14" fill="var(--green-soft)" opacity=".6"/>
+        <text x="434" y="28" font-size="13" font-weight="700" fill="var(--green)">Use · one forward pass each</text>
+        <g font-size="12.5" fill="var(--ink)" font-family="ui-sans-serif, system-ui, sans-serif">
+          <path class="edge" data-s="1" d="M180 72 H216" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="2" d="M300 98 V132" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="3" d="M220 163 H184" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="4" d="M105 190 V232" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="5" d="M180 263 H216" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="6" d="M380 263 H436 V162 H456" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="7" d="M587 98 V128" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="8" d="M587 192 V222" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+
+          <g class="node" data-n="1"><rect x="30" y="46" width="150" height="52" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="105" y="68" text-anchor="middle" font-weight="700">Shared prompts</text><text x="105" y="86" text-anchor="middle" fill="var(--muted)">both models correct</text></g>
+          <g class="node" data-n="2"><rect x="220" y="46" width="160" height="52" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="300" y="68" text-anchor="middle" font-weight="700">Collect states</text><text x="300" y="86" text-anchor="middle" fill="var(--muted)">entity's last token</text></g>
+          <g class="node" data-n="3"><rect x="220" y="136" width="160" height="54" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="300" y="158" text-anchor="middle" font-weight="700">Centre</text><text x="300" y="176" text-anchor="middle" fill="var(--muted)">subtract μA and μB</text></g>
+          <g class="node" data-n="4"><rect x="30" y="136" width="150" height="54" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="105" y="158" text-anchor="middle" font-weight="700">Rotate</text><text x="105" y="176" text-anchor="middle" fill="var(--muted)">thin SVD → R = UVᵀ</text></g>
+          <g class="node" data-n="5"><rect x="30" y="236" width="150" height="54" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="105" y="258" text-anchor="middle" font-weight="700">Scale</text><text x="105" y="276" text-anchor="middle" fill="var(--muted)">s = ‖Z̃B‖ / ‖Z̃A‖</text></g>
+          <g class="node" data-n="6"><rect x="220" y="236" width="160" height="54" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="300" y="258" text-anchor="middle" font-weight="700">Pick layers</text><text x="300" y="276" text-anchor="middle" fill="var(--muted)">best on validation</text></g>
+          <g class="node" data-n="7"><rect x="460" y="46" width="254" height="52" rx="10" fill="var(--surface)" stroke="var(--green)"/><text x="587" y="68" text-anchor="middle" font-weight="700">Run donor</text><text x="587" y="86" text-anchor="middle" fill="var(--muted)">grab zA for “France”</text></g>
+          <g class="node" data-n="8"><rect x="460" y="132" width="254" height="60" rx="10" fill="var(--surface)" stroke="var(--green)"/><text x="587" y="156" text-anchor="middle" font-weight="700">Apply the key</text><text x="587" y="176" text-anchor="middle" fill="var(--muted)">ẑB = μB + s·R(zA − μA)</text></g>
+          <g class="node" data-n="9"><rect x="460" y="226" width="254" height="72" rx="10" fill="var(--surface)" stroke="var(--green)"/><text x="587" y="250" text-anchor="middle" font-weight="700">Patch the recipient</text><text x="587" y="268" text-anchor="middle" fill="var(--muted)">overwrite “Germany” at ℓB</text><text x="587" y="286" text-anchor="middle" fill="var(--muted)">→ answers “Paris”?</text></g>
+        </g>
+      </svg>
+      </div>
+      <div class="ctrl">
+        <button class="primary" data-act="play">▶ Play</button><button data-act="prev" aria-label="Previous step">◀</button><button data-act="next" aria-label="Next step">▶</button><button data-act="all">Show all</button>
+        <div class="dots" aria-hidden="true"></div>
+      </div>
+      <div class="caption" aria-live="polite"></div>
+    </div>
+
+    <h2>Key idea 1: geometry-preserving, nothing more</h2>
+    <div class="card">
+      <p class="chart-title">The four moves on a donor cloud (blue) vs the recipient's cloud (dashed green)</p>
+      <div class="scrollx">
+      <svg viewBox="0 0 760 180" role="img" aria-label="Illustration: a donor point cloud is centred, rotated, scaled and shifted until it overlays the recipient's point cloud">
+        <g font-size="12.5" fill="var(--ink)" font-family="ui-sans-serif, system-ui, sans-serif">
+          <rect x="10" y="8" width="179" height="164" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="100" y="28" text-anchor="middle" font-weight="700">(a) Centre</text>
+          <path d="M40 98 H160 M100 43 V153" stroke="var(--line)" stroke-width="1"/>
+          <circle cx="94" cy="64" r="4.5" fill="var(--blue)"/>
+          <circle cx="124" cy="52" r="4.5" fill="var(--blue)"/>
+          <circle cx="160" cy="70" r="4.5" fill="var(--blue)"/>
+          <circle cx="142" cy="100" r="4.5" fill="var(--blue)"/>
+          <circle cx="110" cy="94" r="4.5" fill="var(--blue)"/>
+          <text x="100" y="164" text-anchor="middle" fill="var(--muted)">subtract μA</text>
+          <rect x="197" y="8" width="179" height="164" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="287" y="28" text-anchor="middle" font-weight="700">(b) Rotate</text>
+          <path d="M227 98 H347 M287 43 V153" stroke="var(--line)" stroke-width="1"/>
+          <circle cx="268" cy="50" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="307" cy="71" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="319" cy="124" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="273" cy="131" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="251" cy="93" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="273" cy="63" r="4.5" fill="var(--blue)"/>
+          <circle cx="302" cy="78" r="4.5" fill="var(--blue)"/>
+          <circle cx="311" cy="117" r="4.5" fill="var(--blue)"/>
+          <circle cx="276" cy="123" r="4.5" fill="var(--blue)"/>
+          <circle cx="260" cy="94" r="4.5" fill="var(--blue)"/>
+          <text x="287" y="164" text-anchor="middle" fill="var(--muted)">rotate by R</text>
+          <rect x="384" y="8" width="179" height="164" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="474" y="28" text-anchor="middle" font-weight="700">(c) Scale</text>
+          <path d="M414 98 H534 M474 43 V153" stroke="var(--line)" stroke-width="1"/>
+          <circle cx="455" cy="50" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="494" cy="71" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="506" cy="124" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="460" cy="131" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="438" cy="93" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="455" cy="50" r="4.5" fill="var(--blue)"/>
+          <circle cx="494" cy="71" r="4.5" fill="var(--blue)"/>
+          <circle cx="506" cy="124" r="4.5" fill="var(--blue)"/>
+          <circle cx="460" cy="131" r="4.5" fill="var(--blue)"/>
+          <circle cx="438" cy="93" r="4.5" fill="var(--blue)"/>
+          <text x="474" y="164" text-anchor="middle" fill="var(--muted)">one scalar s</text>
+          <rect x="571" y="8" width="179" height="164" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="661" y="28" text-anchor="middle" font-weight="700">(d) Shift</text>
+          <path d="M601 98 H721 M661 43 V153" stroke="var(--line)" stroke-width="1"/>
+          <circle cx="624" cy="60" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="663" cy="81" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="675" cy="134" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="629" cy="141" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="607" cy="103" r="7" fill="none" stroke="var(--green)" stroke-dasharray="3 2"/>
+          <circle cx="624" cy="60" r="4.5" fill="var(--blue)"/>
+          <circle cx="663" cy="81" r="4.5" fill="var(--blue)"/>
+          <circle cx="675" cy="134" r="4.5" fill="var(--blue)"/>
+          <circle cx="629" cy="141" r="4.5" fill="var(--blue)"/>
+          <circle cx="607" cy="103" r="4.5" fill="var(--blue)"/>
+          <text x="661" y="164" text-anchor="middle" fill="var(--muted)">add μB</text>
+        </g>
+      </svg>
+      </div>
+      <p class="small muted" style="margin-top:6px">Illustration. Angles and distance ratios never change, so swaps only work if both models already share the shape.</p>
+    </div>
+
+    <h2>Key idea 2: fix the size, not the map</h2>
+    <div class="grid2">
+      <div class="card">
+        <p class="chart-title">Why least-squares maps underperform</p>
+        <ul class="tight">
+          <li>Least-squares fits shrink imperfect matches <b>toward the recipient's mean</b></li>
+          <li>Their implied scale is provably ≤ Plato's Key's s</li>
+          <li>Unrescaled ridge / MLP / least-squares Procrustes: <b>91.0–94.5%</b> of Plato's Key</li>
+          <li>Rescale them to the recipient's norm → within 1.2 points</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="chart-title">A small shared subspace (Figure 5a)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>Top 256 dims</span><div class="track"><div class="fill blue" data-w="88.6"></div></div><span class="v">88.6%</span></div>
+          <div class="bar"><span>Top 1,024 dims</span><div class="track"><div class="fill green" data-w="100"></div></div><span class="v">100.7%</span></div>
+        </div>
+        <p class="small muted" style="margin-top:8px">Accuracy as % of the full-rank map; 256 dims = 5–17% of each width. A few hundred directions carry most of the signal.</p>
+      </div>
+    </div>
+
+    <h2>Key idea 3: recovering a "dark memory"</h2>
+    <div class="card">
+      <p class="chart-title">Recipient Gemma-2-27B · donor Llama-3.1-8B (the paper's Figure 6 example)</p>
+      <div class="tokens" id="toks">
+        <span class="tok">Fact:</span><span class="tok">The</span><span class="tok">capital</span><span class="tok">of</span><span class="tok">the</span><span class="tok">Russian</span><span class="tok">Empire</span><span class="tok">is</span><span class="tok">→</span>
+        <span class="tok neg">Moscow</span><span class="tok pos">St. Petersburg</span>
+      </div>
+      <div class="ctrl"><button class="primary" id="lightToks">Patch the mapped state</button><span class="legend"><span><i style="background:var(--red)"></i>own zero-shot answer</span><span><i style="background:var(--green)"></i>with Llama's mapped state</span></span></div>
+      <p class="small muted" style="margin-top:6px">Gemma already "knows" St. Petersburg: 3-shot and paraphrased prompts recall it. Weights stay frozen.</p>
+    </div>
+
+    <h2>Results</h2>
+    <div class="card">
+      <p class="chart-title">Median retention vs within-model swap, 132 pairs (Table 4)</p>
+      <div class="bars" data-anim>
+        <div class="bar"><span>Relative reps (rescaled)</span><div class="track"><div class="fill gray" data-w="74.0"></div></div><span class="v">74.0%</span></div>
+        <div class="bar"><span>Residual MLP (rescaled)</span><div class="track"><div class="fill gray" data-w="73.6"></div></div><span class="v">73.6%</span></div>
+        <div class="bar"><span>Ridge (rescaled)</span><div class="track"><div class="fill gray" data-w="73.6"></div></div><span class="v">73.6%</span></div>
+        <div class="bar"><span><b>Plato's Key</b></span><div class="track"><div class="fill green" data-w="72.5"></div></div><span class="v">72.5%</span></div>
+        <div class="bar"><span>Whitened Procrustes</span><div class="track"><div class="fill gray" data-w="71.0"></div></div><span class="v">71.0%</span></div>
+        <div class="bar"><span>Least-squares Procrustes</span><div class="track"><div class="fill red" data-w="68.3"></div></div><span class="v">68.3%</span></div>
+        <div class="bar"><span>Ridge (unrescaled)</span><div class="track"><div class="fill red" data-w="65.6"></div></div><span class="v">65.6%</span></div>
+        <div class="bar"><span>Gromov–Wasserstein (unsup.)</span><div class="track"><div class="fill red" data-w="63.1"></div></div><span class="v">63.1%</span></div>
+      </div>
+      <p class="small muted" style="margin-top:8px">Red = unrescaled or unsupervised maps. All maps use the same layers.</p>
+    </div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="lbl">Raw cross-model accuracy</div><div class="val">40.3% <span class="from">vs 56.5%</span></div><div class="note">Plato's Key vs within-model swap</div></div>
+      <div class="stat"><div class="lbl">Best pair retention</div><div class="val"><span class="good">92.4%</span></div><div class="note">Llama-3.1-8B → Llama-3.2-3B</div></div>
+      <div class="stat"><div class="lbl">One shared space, 12 maps</div><div class="val">37.8% <span class="from">vs 36.0%</span></div><div class="note">vs 132 direct maps, same fixed layers</div></div>
+    </div>
+
+    <h2>Use it today</h2>
+    <ul class="check">
+      <li>Before training an adapter between two models, try centre + Procrustes + one scale: a single SVD</li>
+      <li>Rescale any ridge / MLP bridge to the recipient's activation norm</li>
+      <li>Choose patch layers by validation swaps; similarity scores picked very early layers and did worse</li>
+      <li>Report retention vs a same-model swap, plus random-rotation and shuffled-pair controls</li>
+      <li>Start from the released code: <a href="https://github.com/HazyResearch/platos-key">HazyResearch/platos-key</a></li>
+    </ul>
+  </section>
+
+  <!-- ============================ LEVEL 3 · EXPERT ============================ -->
+  <section role="tabpanel" id="p-exp" aria-labelledby="t-exp" hidden>
+    <h2>Setup</h2>
+    <div class="grid2">
+      <div class="card blue"><h4>Models</h4><ul class="tight"><li>12 base LLMs, 8 families, 1.5B–27B</li><li>Widths 1,536–5,120 · 132 directed pairs</li><li>Frozen, bfloat16, greedy decoding</li></ul></div>
+      <div class="card blue"><h4>Data</h4><ul class="tight"><li>8,800 Wikidata facts, 16 relations</li><li>70/15/15 split, entity-disjoint</li><li>"Fact: " prefix + 2 held-out paraphrases</li></ul></div>
+      <div class="card"><h4>Patch site</h4><ul class="tight"><li>Residual stream, entity's final token</li><li>Candidate layers: before readout (attention knockout)</li><li>Median depth: donor 42%, recipient 28%</li></ul></div>
+      <div class="card"><h4>Metric</h4><ul class="tight"><li>Flip = recipient outputs donor's answer</li><li>Retention = Acc(A→B) / Acc(B→B)</li><li>Medians over pairs unless noted</li></ul></div>
+    </div>
+
+    <h2>Evidence</h2>
+    <div class="grid2">
+      <div class="card">
+        <p class="chart-title">Retention by pair group (Figure 4a, medians)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>Small → Large (&gt;1.5×)</span><div class="track"><div class="fill gray" data-w="68.5"></div></div><span class="v">68.5%</span></div>
+          <div class="bar"><span>All 132 pairs</span><div class="track"><div class="fill blue" data-w="72.5"></div></div><span class="v">72.5%</span></div>
+          <div class="bar"><span>Cross-family</span><div class="track"><div class="fill gray" data-w="72.8"></div></div><span class="v">72.8%</span></div>
+          <div class="bar"><span>Large → Small (&gt;1.5×)</span><div class="track"><div class="fill gray" data-w="73.1"></div></div><span class="v">73.1%</span></div>
+          <div class="bar"><span>Gemma-2-9B → GLM-4-9B</span><div class="track"><div class="fill green" data-w="89.3"></div></div><span class="v">89.3%</span></div>
+        </div>
+        <p class="small muted" style="margin-top:6px">Five negative controls stay ≤1.7% raw transfer (20 pairs).</p>
+      </div>
+      <div class="card">
+        <p class="chart-title">Raw transfer by layer-selection rule (Table 3)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>Validation swaps</span><div class="track"><div class="fill green" data-w="40.3"></div></div><span class="v">40.3%</span></div>
+          <div class="bar"><span>Fixed 30% depth</span><div class="track"><div class="fill gray" data-w="35.6"></div></div><span class="v">35.6%</span></div>
+          <div class="bar"><span>CKA / mKNN (best)</span><div class="track"><div class="fill red" data-w="28.4"></div></div><span class="v">≤28.4%</span></div>
+          <div class="bar"><span>Procrustes distance</span><div class="track"><div class="fill red" data-w="9.1"></div></div><span class="v">9.1%</span></div>
+        </div>
+        <p class="small muted" style="margin-top:6px">Similarity rules often chose ℓB ≤ 2. Bars use a 0–100% scale.</p>
+      </div>
+      <div class="card">
+        <p class="chart-title">Dark-memory recovery, same failing prompt (Table 6)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>Dark memories (n=9,399)</span><div class="track"><div class="fill green" data-w="24.5"></div></div><span class="v">24.5%</span></div>
+          <div class="bar"><span>Other failures (n=10,316)</span><div class="track"><div class="fill gray" data-w="15.9"></div></div><span class="v">15.9%</span></div>
+          <div class="bar"><span>Best control (dark)</span><div class="track"><div class="fill red" data-w="9.2"></div></div><span class="v">9.2%</span></div>
+          <div class="bar"><span>Unseen answers · dark</span><div class="track"><div class="fill green" data-w="19.7"></div></div><span class="v">19.7%</span></div>
+          <div class="bar"><span>Unseen answers · other</span><div class="track"><div class="fill gray" data-w="4.8"></div></div><span class="v">4.8%</span></div>
+        </div>
+        <p class="small muted" style="margin-top:6px">On a different-entity prompt, controls fall to ≤0.62%; unseen-answer gap stays 9.1% vs 2.2%.</p>
+      </div>
+      <div class="card">
+        <p class="chart-title">Chaining maps, 12 fixed-layer paths (Table 5)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>1-hop direct</span><div class="track"><div class="fill blue" data-w="34.9"></div></div><span class="v">34.9%</span></div>
+          <div class="bar"><span>5-hop chain</span><div class="track"><div class="fill blue" data-w="34.6"></div></div><span class="v">34.6%</span></div>
+          <div class="bar"><span>11-hop chain</span><div class="track"><div class="fill blue" data-w="28.0"></div></div><span class="v">28.0%</span></div>
+          <div class="bar"><span>Shared GPA space</span><div class="track"><div class="fill green" data-w="36.1"></div></div><span class="v">36.1%</span></div>
+          <div class="bar"><span>4-hop, entity-disjoint</span><div class="track"><div class="fill red" data-w="7.4"></div></div><span class="v">7.4%</span></div>
+        </div>
+        <p class="small muted" style="margin-top:6px">Raw transfer accuracy. Disjoint hops each fit on a separate slice of entities.</p>
+      </div>
+    </div>
+
+    <h2>The maths, one line each</h2>
+    <div class="eqcard card">
+      <div class="say"><b>1 · The whole key</b>: centre, rotate, scale, shift</div>
+      <div class="eq">ẑ<sub>B</sub> = μ<sub>B</sub> + s·R(z<sub>A</sub> − μ<sub>A</sub>)</div>
+      <div class="say"><b>2 · Best rotation</b> from one thin SVD (semi-orthogonal Procrustes, works across widths)</div>
+      <div class="eq">Z̃<sub>B</sub>Z̃<sub>A</sub><sup>⊤</sup> = UΣV<sup>⊤</sup>,  R = UV<sup>⊤</sup></div>
+      <div class="say"><b>3 · One scalar</b> matches overall activation size</div>
+      <div class="eq">s = ‖Z̃<sub>B</sub>‖<sub>F</sub> / ‖Z̃<sub>A</sub>‖<sub>F</sub></div>
+      <div class="say"><b>4 · Why least squares shrinks</b>: its scale is never larger (Cauchy–Schwarz)</div>
+      <div class="eq">s<sub>tr</sub> = tr(Σ) / ‖Z̃<sub>A</sub>‖²<sub>F</sub> ≤ s</div>
+      <div class="say"><b>5 · Retention</b>: cross-model flips relative to the recipient's own swap</div>
+      <div class="eq">ret(A→B) = Acc(A→B) / Acc(B→B)</div>
+      <div class="say"><b>6 · Composition</b>: two hops nearly equal one (97.9% median, 1,320 triples)</div>
+      <div class="eq">f<sub>BC</sub>(f<sub>AB</sub>(z<sub>A</sub>)) ≈ f<sub>AC</sub>(z<sub>A</sub>)</div>
+    </div>
+
+    <h2>Versus prior work</h2>
+    <div class="scrollx">
+    <table>
+      <thead><tr><th>Approach</th><th>What it does</th><th>Gap / result here</th></tr></thead>
+      <tbody>
+        <tr><td>CKA, mKNN, SVCCA</td><td>score similarity across inputs</td><td>never test downstream use; as layer pickers, ≤28.4% raw</td></tr>
+        <tr><td>Model stitching</td><td>gradient-trained adapters</td><td>needs training; can reshape geometry</td></tr>
+        <tr><td>Ridge / residual MLP</td><td>free affine or nonlinear map</td><td>73.6% only after rescaling; 65.6–65.9% without</td></tr>
+        <tr><td>Relative representations</td><td>describe states by anchor similarity</td><td>74.0% rescaled, 64.7% unrescaled</td></tr>
+        <tr><td>Wasserstein / Gromov–W.</td><td>unsupervised, no paired data</td><td>63.8% / 63.1%</td></tr>
+        <tr><td>KL stitching adapters</td><td>end-to-end, init from the key</td><td>41.2% vs the key's 40.8% raw (6 pairs)</td></tr>
+        <tr><td><b>Plato's Key</b></td><td>closed-form, geometry-preserving</td><td><b>72.5%</b> retention, no training</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h2>Limitations (authors')</h2>
+    <div class="chips">
+      <span class="chip warn">Single-hop factual recall, one entity token</span>
+      <span class="chip warn">No multi-hop reasoning or open-ended generation</span>
+      <span class="chip warn">English prompts only</span>
+      <span class="chip warn">Overlapping web corpora: shared world vs shared data unclear</span>
+      <span class="chip warn">Two probes can miss stored facts</span>
+      <span class="chip warn">Gap to within-model likely tokenization + earlier tokens</span>
+    </div>
+
+    <h2>Open questions</h2>
+    <div class="chips">
+      <span class="chip">Multi-hop reasoning, post-trained or larger models?</span>
+      <span class="chip">Other modalities?</span>
+      <span class="chip">Models trained on disjoint data?</span>
+      <span class="chip">Patch several tokens to close the gap?</span>
+      <span class="chip">Cross-model KV-cache reuse in practice?</span>
+    </div>
+  </section>
+
+  <h2>Glossary</h2>
+  <details><summary>Platonic Representation Hypothesis (PRH)</summary><p>The idea that separately trained networks drift toward one shared representation of reality.</p></details>
+  <details><summary>Hidden state / residual stream</summary><p>The vector a transformer carries for each token between layers. Here: the entity's last token.</p></details>
+  <details><summary>Activation patching</summary><p>Overwrite one hidden state mid-forward-pass and watch how the output changes.</p></details>
+  <details><summary>Orthogonal Procrustes</summary><p>Find the rotation that best lines up two paired point clouds. Solved by one SVD.</p></details>
+  <details><summary>Retention</summary><p>Cross-model swap accuracy divided by the recipient's own same-model swap accuracy.</p></details>
+  <details><summary>Dark memory</summary><p>A fact a model misses zero-shot but recalls with few-shot or paraphrased prompts.</p></details>
+  <details><summary>CKA, mKNN</summary><p>Similarity scores between two models' representations; unchanged by rotation and uniform scaling.</p></details>
+  <details><summary>Generalized Procrustes Analysis (GPA)</summary><p>Align many point clouds to their shared average, update the average, repeat.</p></details>
+
+  <footer>
+    Source: Cheng, Liu, Sul, Baig, Yau &amp; Ré, "Plato's Key: The Shared Geometry of Language Models",
+    <a href="https://arxiv.org/abs/2612.33762">arXiv:2612.33762</a> (v1, 21 Dec 2026). Numbers are from the paper.
+    Charts marked "illustration" show the idea, not measured data. AI-written summary; check against the paper before relying on it.
+    Part of <a href="../index.html">ai-armory paper explainers</a>.
+  </footer>
+</div>
+
+<script>
+(function () {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* tabs */
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function select(tab, focus) {
+    tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on; });
+    if (focus) tab.focus();
+    try { history.replaceState(null, '', '#' + tab.id.slice(2)); } catch (e) {}
+    animateBars(document.getElementById(tab.getAttribute('aria-controls')));
+    if (tab.id === 't-plain') playStory();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t, false));
+    t.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        select(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true); e.preventDefault(); }
+    });
+  });
+
+  /* before/after story */
+  let storyTimers = [];
+  function playStory() {
+    storyTimers.forEach(clearTimeout); storyTimers = [];
+    document.querySelectorAll('#story .chat').forEach(chat => {
+      const msgs = [...chat.querySelectorAll('.msg')];
+      msgs.forEach(m => m.classList.remove('show'));
+      msgs.forEach((m, i) => storyTimers.push(setTimeout(() => m.classList.add('show'), reduce ? 0 : 300 + i * 900)));
+    });
+  }
+  document.getElementById('replay').addEventListener('click', playStory);
+
+  /* bars animate when their panel opens */
+  function animateBars(scope) {
+    const fills = scope.querySelectorAll('[data-anim] .fill');
+    fills.forEach(f => { f.style.width = '0'; });
+    setTimeout(() => fills.forEach(f => { f.style.width = f.dataset.w + '%'; }), 60);
+  }
+
+  /* dark-memory patch flip */
+  document.getElementById('lightToks').addEventListener('click', e => {
+    const t = document.getElementById('toks'); t.classList.toggle('lit');
+    e.target.textContent = t.classList.contains('lit') ? 'Reset' : 'Patch the mapped state';
+  });
+
+  /* step player */
+  const steps = [
+    { n:[1], e:[], t:'<b>1.</b> Run both frozen models on the same training prompts. Keep facts both answer correctly zero-shot.' },
+    { n:[1,2], e:[1], t:'<b>2.</b> Record each hidden state at the entity\'s final token, the model\'s "factual key".' },
+    { n:[2,3], e:[2], t:'<b>3.</b> Centre each model\'s cloud of states by subtracting its mean.' },
+    { n:[3,4], e:[3], t:'<b>4.</b> One thin SVD gives the best-fit rotation R. It works even when hidden widths differ.' },
+    { n:[4,5], e:[4], t:'<b>5.</b> One scalar s matches overall activation size. No direction gets stretched alone.' },
+    { n:[5,6], e:[5], t:'<b>6.</b> Try layer pairs on validation swaps and keep the best (median depth: donor 42%, recipient 28%).' },
+    { n:[7], e:[], t:'<b>7.</b> At use time, run the donor on "The capital of France is" and grab its "France" state.' },
+    { n:[6,7,8], e:[6,7], t:'<b>8.</b> Apply the fitted key to move that state into the recipient\'s coordinates.' },
+    { n:[8,9], e:[8], t:'<b>9.</b> Overwrite the recipient\'s "Germany" state; its own later layers finish. "Paris" = a successful flip.' }
+  ];
+  const pipe = document.getElementById('pipe');
+  const nodes = [...pipe.querySelectorAll('.node')], edges = [...pipe.querySelectorAll('.edge')];
+  const cap = pipe.querySelector('.caption'), dots = pipe.querySelector('.dots');
+  const playBtn = pipe.querySelector('[data-act="play"]');
+  steps.forEach(() => dots.appendChild(document.createElement('span')));
+  let cur = -1, timer = null;
+  function show(i) {
+    cur = i; const s = steps[i];
+    nodes.forEach(g => { const on = s.n.includes(+g.dataset.n); g.classList.toggle('dim', !on); g.classList.toggle('active', on); });
+    edges.forEach(p => { const on = s.e.includes(+p.dataset.s); p.classList.toggle('dim', !on); p.classList.toggle('flow', on);
+      p.setAttribute('stroke', on ? 'var(--ink)' : 'var(--muted)'); });
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+    cap.innerHTML = s.t;
+  }
+  function stop() { clearInterval(timer); timer = null; playBtn.textContent = '▶ Play'; }
+  function showAll() {
+    stop(); cur = -1;
+    nodes.forEach(g => g.classList.remove('dim', 'active'));
+    edges.forEach(p => { p.classList.remove('dim', 'flow'); p.setAttribute('stroke', 'var(--muted)'); });
+    [...dots.children].forEach(d => d.classList.remove('on'));
+    cap.innerHTML = '<b>Overview.</b> Fit the key once from paired states; then any donor state can be swapped in. Press ▶ Play to step through.';
+  }
+  function play() {
+    if (timer) return stop();
+    playBtn.textContent = '❚❚ Pause';
+    show(cur < 0 || cur >= steps.length - 1 ? 0 : cur + 1);
+    timer = setInterval(() => { if (cur >= steps.length - 1) return stop(); show(cur + 1); }, reduce ? 4000 : 2600);
+  }
+  playBtn.addEventListener('click', play);
+  pipe.querySelector('[data-act="next"]').addEventListener('click', () => { stop(); show(Math.min(steps.length - 1, cur + 1)); });
+  pipe.querySelector('[data-act="prev"]').addEventListener('click', () => { stop(); show(Math.max(0, cur - 1)); });
+  pipe.querySelector('[data-act="all"]').addEventListener('click', showAll);
+  showAll();
+
+  /* start */
+  const map = { plain:'t-plain', eng:'t-eng', exp:'t-exp' };
+  select(document.getElementById(map[location.hash.slice(1)] || 't-plain'), false);
+})();
+</script>
+</body>
+</html>

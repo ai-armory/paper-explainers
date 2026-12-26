@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketGraph: just-in-time knowledge graphs for RAG, explained visually</title>
+<meta name="description" content="A visual, three-level explainer of PocketGraph (arXiv 2612.31845): a GraphRAG method that starts with an empty graph, builds it only for recurring queries, and keeps just the most central facts.">
+<!-- TEMPLATE: paper-explainers visual v2. Weekly pages copy this structure: hero, 3 tabs, animated flows, stat tiles, charts, collapsible glossary. -->
+<style>
+  :root {
+    --bg:#fbfaf7; --surface:#fff; --ink:#1d1d1b; --muted:#5d5b55; --line:#e4e1d8;
+    --red:#c0461d; --red-soft:#f7e5db; --blue:#1f5fa8; --blue-soft:#e1ebf7; --green:#2b7a44; --green-soft:#e0f0e5;
+    --amber:#a76a00; --amber-soft:#f8ecd3; --code:#f3f1eb; --maxw:820px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#141412; --surface:#1d1d1b; --ink:#ecebe6; --muted:#a9a69c; --line:#34332f;
+      --red:#f08a60; --red-soft:#3a241b; --blue:#7fb2ea; --blue-soft:#1b2939; --green:#7dc88f; --green-soft:#1b3022;
+      --amber:#e6b35a; --amber-soft:#3a2f18; --code:#252421;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:var(--maxw); margin:0 auto; padding:28px 18px 80px; }
+  a { color:var(--red); }
+  h1 { font:700 clamp(26px,5vw,38px)/1.15 ui-serif, Georgia, serif; margin:6px 0 10px; letter-spacing:-.01em; }
+  h2 { font:700 22px/1.25 ui-serif, Georgia, serif; margin:36px 0 12px; }
+  .kicker { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--red); font-weight:700; }
+  .meta { color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .meta a { color:var(--muted); }
+  .back { font-size:14px; }
+  .muted { color:var(--muted); }
+  .small { font-size:13px; }
+
+  .tldr { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0 6px; }
+  .tldr div { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:14.5px; }
+  .tldr b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
+  .tldr .p b { color:var(--red); } .tldr .i b { color:var(--blue); } .tldr .r b { color:var(--green); }
+  @media (max-width:620px){ .tldr { grid-template-columns:1fr; } }
+  .readtime { font-size:12px; color:var(--muted); margin-top:6px; }
+
+  .tabs { position:sticky; top:0; z-index:9; background:var(--bg); padding:10px 0; margin:22px 0 4px; border-bottom:1px solid var(--line); display:flex; gap:6px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; padding:7px 13px; border-radius:999px; cursor:pointer; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+  .tabs button[aria-selected="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  button:focus-visible, summary:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+  [role="tabpanel"][hidden] { display:none; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:620px){ .grid2 { grid-template-columns:1fr; } }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .card h4 { margin:0 0 6px; font-size:15px; display:flex; gap:8px; align-items:center; }
+  .card p { margin:0; font-size:14.5px; }
+  .card.red { border-color:var(--red); background:var(--red-soft); }
+  .card.blue { border-color:var(--blue); background:var(--blue-soft); }
+  .card.green { border-color:var(--green); background:var(--green-soft); }
+  .icon { width:24px; height:24px; flex:none; }
+  ul.tight { margin:6px 0 0; padding-left:18px; } ul.tight li { margin:3px 0; font-size:14.5px; }
+
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:620px){ .stats { grid-template-columns:1fr; } }
+  .stat { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat .lbl { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .stat .val { font:700 26px/1.2 ui-sans-serif, system-ui; font-variant-numeric:tabular-nums; margin-top:4px; }
+  .stat .val .from { color:var(--muted); font-weight:500; font-size:18px; }
+  .stat .val .good { color:var(--green); }
+  .stat .note { font-size:12px; color:var(--muted); }
+
+  .player { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .player svg { width:100%; height:auto; display:block; }
+  .scrollx { overflow-x:auto; }
+  @media (max-width:620px){ .scrollx svg { min-width:620px; } }
+  .ctrl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .ctrl button { font:inherit; font-size:13px; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
+  .ctrl button.primary { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .dots { display:flex; gap:5px; margin-left:auto; }
+  .dots span { width:8px; height:8px; border-radius:50%; background:var(--line); }
+  .dots span.on { background:var(--ink); }
+  .caption { min-height:44px; margin-top:8px; font-size:14.5px; padding:8px 10px; background:var(--bg); border-radius:8px; border-left:3px solid var(--ink); }
+  .node { transition:opacity .35s; }
+  .node rect { transition:stroke-width .35s; }
+  .node.dim { opacity:.3; }
+  .node.active rect { stroke-width:3; }
+  .edge { transition:opacity .35s; }
+  .edge.dim { opacity:.15; }
+  .edge.flow { stroke-dasharray:6 5; animation:dash 1s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset:-22; } }
+
+  .story { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:620px){ .story { grid-template-columns:1fr; } }
+  .chat { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:14px; }
+  .chat h4 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
+  .msg { padding:8px 10px; border-radius:10px; margin:6px 0; opacity:0; transform:translateY(6px); }
+  .msg.show { opacity:1; transform:none; transition:opacity .4s, transform .4s; }
+  .msg.user { background:var(--blue-soft); }
+  .msg.data { background:var(--code); font-family:ui-monospace, Menlo, monospace; font-size:12.5px; }
+  .msg.data mark { background:var(--amber-soft); color:var(--amber); padding:0 2px; border-radius:3px; font-weight:600; }
+  .msg.bad { background:var(--red-soft); color:var(--red); font-weight:600; }
+  .msg.good { background:var(--green-soft); color:var(--green); font-weight:600; }
+  .msg.think { border:1px dashed var(--green); font-size:13px; }
+
+  .bars { display:grid; gap:8px; }
+  .bar { display:grid; grid-template-columns:170px 1fr 52px; gap:8px; align-items:center; font-size:13px; }
+  @media (max-width:520px){ .bar { grid-template-columns:120px 1fr 48px; font-size:12px; } }
+  .track { background:var(--code); border-radius:6px; height:18px; overflow:hidden; }
+  .fill { height:100%; width:0; border-radius:6px; transition:width 1s cubic-bezier(.2,.7,.2,1); }
+  .fill.red { background:var(--red); } .fill.blue { background:var(--blue); } .fill.green { background:var(--green); } .fill.gray { background:var(--muted); }
+  .bar .v { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .chart-title { font-size:13px; font-weight:600; margin:0 0 8px; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:middle; }
+
+  .tokens { display:flex; flex-wrap:wrap; gap:4px; font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+  .tok { padding:3px 6px; border-radius:6px; background:var(--code); transition:background .5s, color .5s; }
+  .tokens.lit .tok.pos { background:var(--green-soft); color:var(--green); }
+  .tokens.lit .tok.neg { background:var(--red-soft); color:var(--red); text-decoration:line-through; }
+
+  .eq { background:var(--code); border-radius:10px; padding:10px 12px; font-family:ui-monospace, Menlo, monospace; font-size:14px; overflow-x:auto; white-space:nowrap; }
+  .eqcard { display:grid; gap:6px; }
+  .eqcard .say { font-size:14px; margin-top:6px; }
+
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font-size:13px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface); }
+  .chip.warn { border-color:var(--amber); background:var(--amber-soft); }
+  details { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:6px 0; }
+  summary { cursor:pointer; font-weight:600; font-size:14.5px; }
+  details p { margin:6px 0 2px; font-size:14px; }
+  .check { padding-left:0; }
+  .check li { list-style:none; margin:6px 0; font-size:14.5px; }
+  .check li::before { content:"✓"; color:var(--green); font-weight:700; margin-right:8px; }
+  footer { margin-top:48px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .msg { opacity:1; transform:none; }
+  }
+  @media print { .tabs, .ctrl { display:none; } [role="tabpanel"][hidden] { display:block; } .msg { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="back"><a href="../index.html">← All explainers</a></p>
+  <div class="kicker">Applied AI · Paper explainer</div>
+  <h1>PocketGraph: build the knowledge graph as questions arrive, not before</h1>
+  <div class="meta">
+    <span>Işık, Mishra, Nagesh, Saberi, Wagner</span><span>Stanford · Amazon AWS · Tel Aviv University</span>
+    <span>arXiv <a href="https://arxiv.org/abs/2612.31845">2612.31845</a> · 19 Dec 2026</span>
+    <span>Code: <a href="https://github.com/senemashak/pocketgraph">github.com/senemashak/pocketgraph</a></span>
+  </div>
+
+  <div class="tldr">
+    <div class="p"><b>Problem</b>GraphRAG builds a graph of the whole corpus upfront. That costs millions of tokens, and many facts are never asked about.</div>
+    <div class="i"><b>Idea</b>Start empty. Only for repeat or trending topics, save facts the LLM already read, and keep the ones near central entities.</div>
+    <div class="r"><b>Result</b>At least 71% fewer stored relations than offline graphs, and up to 23% fewer total tokens than standard RAG.</div>
+  </div>
+  <div class="readtime">⏱ Plain ~2 min · Engineer ~4 min · Expert ~6 min</div>
+
+  <div class="tabs" role="tablist" aria-label="Explanation level">
+    <button role="tab" id="t-plain" aria-controls="p-plain" aria-selected="true">1 · Plain</button>
+    <button role="tab" id="t-eng" aria-controls="p-eng" aria-selected="false" tabindex="-1">2 · Engineer</button>
+    <button role="tab" id="t-exp" aria-controls="p-exp" aria-selected="false" tabindex="-1">3 · Expert</button>
+  </div>
+
+  <!-- ============================ LEVEL 1 · PLAIN ============================ -->
+  <section role="tabpanel" id="p-plain" aria-labelledby="t-plain">
+    <h2>Build everything first, or build as you go?</h2>
+    <div class="story" id="story">
+      <div class="chat">
+        <h4 style="color:var(--red)">❌ Offline GraphRAG</h4>
+        <div class="msg data">Day 0: read the <mark>entire corpus</mark> and extract every relation</div>
+        <div class="msg bad">Millions of tokens spent before a single question</div>
+        <div class="msg user">You: "When was the Golden Gate Bridge built?"</div>
+        <div class="msg data">Big graph, with noisy hubs like <mark>"He"</mark>, <mark>"She"</mark>, <mark>"Protagonist"</mark></div>
+        <div class="msg bad">Most stored facts are never asked about</div>
+      </div>
+      <div class="chat">
+        <h4 style="color:var(--green)">✅ PocketGraph</h4>
+        <div class="msg data">Day 0: <mark>empty graph</mark>, zero build cost</div>
+        <div class="msg user">You: "When was the Golden Gate Bridge built?"</div>
+        <div class="msg think">New topic → plain RAG. Remember the question.</div>
+        <div class="msg user">You: "Why is the Golden Gate Bridge painted orange?"</div>
+        <div class="msg think">Seen something like this → answer, and save key facts as edges</div>
+        <div class="msg good">Repeat topics reuse short facts, not long passages ✔</div>
+      </div>
+    </div>
+    <div class="ctrl"><button class="primary" id="replay">▶ Replay</button><span class="small muted">Illustration, using the example questions from the paper's Figure 1.</span></div>
+
+    <h2>Two problems with graphs built upfront</h2>
+    <div class="grid2">
+      <div class="card red">
+        <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Paying for facts nobody asks</h4>
+        <p>The whole corpus is processed <b>before any user shows up</b>. Most later questions touch only a small, popular part of it.</p>
+      </div>
+      <div class="card red">
+        <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="17" r="3"/><path d="M8 7l8 0M7 8l4 7"/></svg>Noise that distracts</h4>
+        <p>On one novel, LightRAG's graph had generic hubs like "He" and "She", and about <b>13% of its entities</b> were isolated or linked to just one other.</p>
+      </div>
+    </div>
+
+    <h2>PocketGraph's two fixes</h2>
+    <div class="grid2">
+      <div class="card green">
+        <h4>🔁 Only for repeat topics</h4>
+        <ul class="tight"><li>Remembers <b>recent</b> and <b>frequent</b> questions</li><li>Similar new question → use and grow the graph</li><li>One-off question → plain RAG, no graph work</li></ul>
+      </div>
+      <div class="card green">
+        <h4>🎯 Keep the central facts</h4>
+        <ul class="tight"><li>The same LLM call that answers also lists facts</li><li>Keeps facts that helped, plus ones near <b>busy entities</b></li><li>Text read twice → send its short facts instead</li></ul>
+      </div>
+    </div>
+
+    <h2>Did it work?</h2>
+    <div class="stats">
+      <div class="stat"><div class="lbl">Relations stored</div><div class="val"><span class="good">≥71% fewer</span></div><div class="note">than 4 offline GraphRAG builds (Table 1)</div></div>
+      <div class="stat"><div class="lbl">Tokens per query</div><div class="val"><span class="from">1,062</span> → <span class="good">818</span></div><div class="note">−23% vs standard RAG, NovelBench high concentration</div></div>
+      <div class="stat"><div class="lbl">Upfront build cost</div><div class="val"><span class="good">0</span></div><div class="note">offline baselines: 3.5M–435M tokens (Table 1)</div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h4>💡 Takeaway</h4><p>If users keep asking about the same things, let their questions decide what goes into the graph. When questions rarely repeat, savings shrink or vanish.</p></div>
+  </section>
+
+  <!-- ============================ LEVEL 2 · ENGINEER ============================ -->
+  <section role="tabpanel" id="p-eng" aria-labelledby="t-eng" hidden>
+    <h2>One query's journey, step by step</h2>
+    <div class="player" id="pipe">
+      <div class="scrollx">
+      <svg viewBox="0 0 760 320" role="img" aria-labelledby="pt pd">
+        <title id="pt">PocketGraph pipeline for one query</title>
+        <desc id="pd">A query goes to a router with recent and frequent caches. On a miss it gets standard RAG. On a hit, passages are retrieved, old passages are swapped for stored facts plus graph edges, one LLM call answers and lists triples, triples are deduplicated and filtered by PageRank, and the online graph grows for later queries.</desc>
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker>
+        </defs>
+        <g font-size="12.5" fill="var(--ink)" font-family="ui-sans-serif, system-ui, sans-serif">
+          <path class="edge" data-s="1" d="M150 72 H186" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="2" d="M360 72 H556" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="3" d="M275 98 V136" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="4" d="M360 171 H396" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="5" d="M570 171 H586" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="6" d="M665 202 V246" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="7" d="M590 278 H564" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="8" d="M370 278 H334" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <path class="edge" data-s="9" d="M235 250 V228 H485 V206" stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+          <text x="458" y="64" text-anchor="middle" font-size="11.5" fill="var(--muted)">miss</text>
+          <text x="284" y="124" font-size="11.5" fill="var(--muted)">hit</text>
+          <text x="300" y="221" text-anchor="middle" font-size="11.5" fill="var(--muted)">reused by later queries</text>
+
+          <g class="node" data-n="1"><rect x="20" y="46" width="130" height="52" rx="10" fill="var(--surface)" stroke="var(--ink)"/><text x="85" y="68" text-anchor="middle" font-weight="700">Query q_t</text><text x="85" y="86" text-anchor="middle" fill="var(--muted)">embedded once</text></g>
+          <g class="node" data-n="2"><rect x="190" y="46" width="170" height="52" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="275" y="68" text-anchor="middle" font-weight="700">Query router</text><text x="275" y="86" text-anchor="middle" fill="var(--muted)">LRU + LFU caches</text></g>
+          <g class="node" data-n="3"><rect x="560" y="46" width="180" height="52" rx="10" fill="var(--surface)" stroke="var(--muted)"/><text x="650" y="68" text-anchor="middle" font-weight="700">Standard RAG</text><text x="650" y="86" text-anchor="middle" fill="var(--muted)">and cache the query</text></g>
+          <g class="node" data-n="4"><rect x="190" y="140" width="170" height="62" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="275" y="166" text-anchor="middle" font-weight="700">Vector retrieve</text><text x="275" y="184" text-anchor="middle" fill="var(--muted)">top 5 passages</text></g>
+          <g class="node" data-n="5"><rect x="400" y="140" width="170" height="62" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="485" y="160" text-anchor="middle" font-weight="700">Build evidence</text><text x="485" y="177" text-anchor="middle" fill="var(--muted)">read 2× → stored facts</text><text x="485" y="193" text-anchor="middle" fill="var(--muted)">+ top 15 graph edges</text></g>
+          <g class="node" data-n="6"><rect x="590" y="140" width="150" height="62" rx="10" fill="var(--surface)" stroke="var(--blue)"/><text x="665" y="166" text-anchor="middle" font-weight="700">One LLM call</text><text x="665" y="184" text-anchor="middle" fill="var(--muted)">answer, then triples</text></g>
+          <g class="node" data-n="7"><rect x="590" y="250" width="150" height="56" rx="10" fill="var(--surface)" stroke="var(--amber)"/><text x="665" y="273" text-anchor="middle" font-weight="700">Deduplicate</text><text x="665" y="291" text-anchor="middle" fill="var(--muted)">merge look-alikes</text></g>
+          <g class="node" data-n="8"><rect x="370" y="250" width="190" height="56" rx="10" fill="var(--surface)" stroke="var(--amber)"/><text x="465" y="273" text-anchor="middle" font-weight="700">Edge filter</text><text x="465" y="291" text-anchor="middle" fill="var(--muted)">used + top 25% PageRank</text></g>
+          <g class="node" data-n="9"><rect x="140" y="250" width="190" height="56" rx="10" fill="var(--surface)" stroke="var(--green)"/><text x="235" y="273" text-anchor="middle" font-weight="700">Online graph grows</text><text x="235" y="291" text-anchor="middle" fill="var(--muted)">later queries cheaper</text></g>
+        </g>
+      </svg>
+      </div>
+      <div class="ctrl">
+        <button class="primary" data-act="play">▶ Play</button><button data-act="prev" aria-label="Previous step">◀</button><button data-act="next" aria-label="Next step">▶</button><button data-act="all">Show all</button>
+        <div class="dots" aria-hidden="true"></div>
+      </div>
+      <div class="caption" aria-live="polite"></div>
+    </div>
+
+    <h2>Key idea 1: a cache decides when to use the graph</h2>
+    <div class="grid2">
+      <div class="card">
+        <p class="chart-title">Share of queries routed to the graph (Section 5, Fig. 8)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>NovelBench · low conc.</span><div class="track"><div class="fill blue" data-w="68"></div></div><span class="v">68%</span></div>
+          <div class="bar"><span>NovelBench · high conc.</span><div class="track"><div class="fill blue" data-w="83"></div></div><span class="v">83%</span></div>
+          <div class="bar"><span>TripClick · COVID surge</span><div class="track"><div class="fill green" data-w="56"></div></div><span class="v">≈56%</span></div>
+        </div>
+        <p class="small muted" style="margin-top:8px">NovelBench: final routed share. TripClick: during the Mar–May 2020 surge, mostly via the recent (LRU) cache.</p>
+      </div>
+      <div class="card">
+        <p class="chart-title">Two caches, two kinds of demand</p>
+        <ul class="tight">
+          <li><b>LFU (frequent):</b> topics that recur across the whole stream</li>
+          <li><b>LRU (recent):</b> sudden surges, like COVID-19 queries in 2020</li>
+          <li>Hit = cosine ≥ 0.75 to any cached query</li>
+          <li>Each cache holds 5% of the stream length</li>
+        </ul>
+        <p class="small muted" style="margin-top:8px">A miss costs only a cache lookup: standard RAG already embeds the query.</p>
+      </div>
+    </div>
+
+    <h2>Key idea 2: keep facts near central entities</h2>
+    <div class="card">
+      <p class="chart-title">Edge filter: score = PageRank percentile of subject + object</p>
+      <div class="tokens" id="toks">
+        <span class="tok pos">used · basal cell carcinoma → arises from → basal cells</span>
+        <span class="tok pos">other, high score · basal cell carcinoma → is treated with → Mohs surgery</span>
+        <span class="tok neg">other, low score · basal cells → are located in → lower epidermis</span>
+      </div>
+      <div class="ctrl"><button class="primary" id="lightToks">Run the filter</button><span class="legend"><span><i style="background:var(--green)"></i>kept: used, or in top 25% of scores so far</span><span><i style="background:var(--red)"></i>skipped: low score</span></span></div>
+      <p class="small muted" style="margin-top:6px">Illustration. Triples come from the paper's prompt example; which one scores low is made up. New entities score 0.</p>
+    </div>
+
+    <h2>Key idea 3: read twice, then send short facts</h2>
+    <div class="card">
+      <p class="chart-title">Tokens per query, NovelBench high concentration (Table 4)</p>
+      <div class="bars" data-anim>
+        <div class="bar"><span>Input · standard RAG</span><div class="track"><div class="fill gray" data-w="97"></div></div><span class="v">970</span></div>
+        <div class="bar"><span>Input · PocketGraph</span><div class="track"><div class="fill green" data-w="68.8"></div></div><span class="v">688</span></div>
+        <div class="bar"><span>Output · standard RAG</span><div class="track"><div class="fill gray" data-w="8.4"></div></div><span class="v">84</span></div>
+        <div class="bar"><span>Output · PocketGraph</span><div class="track"><div class="fill red" data-w="11.3"></div></div><span class="v">113</span></div>
+      </div>
+      <p class="small muted" style="margin-top:8px">Reads 29% less, writes 34% more (the triples). The answer comes first, so a streaming user needn't wait for the triples.</p>
+    </div>
+
+    <h2>Results</h2>
+    <div class="card">
+      <p class="chart-title">Tokens per query vs standard RAG (Table 1)</p>
+      <div class="bars" data-anim>
+        <div class="bar"><span>NovelBench high · RAG</span><div class="track"><div class="fill gray" data-w="35.4"></div></div><span class="v">1,062</span></div>
+        <div class="bar"><span>NovelBench high · Pocket</span><div class="track"><div class="fill green" data-w="27.3"></div></div><span class="v">818</span></div>
+        <div class="bar"><span>TripClick 2020 · RAG</span><div class="track"><div class="fill gray" data-w="90.8"></div></div><span class="v">2,724</span></div>
+        <div class="bar"><span>TripClick 2020 · Pocket</span><div class="track"><div class="fill green" data-w="74.4"></div></div><span class="v">2,232</span></div>
+        <div class="bar"><span>MuSiQue high · RAG</span><div class="track"><div class="fill gray" data-w="34.1"></div></div><span class="v">1,024</span></div>
+        <div class="bar"><span>MuSiQue high · Pocket</span><div class="track"><div class="fill green" data-w="30.6"></div></div><span class="v">919</span></div>
+        <div class="bar"><span>HotpotQA low · RAG</span><div class="track"><div class="fill gray" data-w="34.3"></div></div><span class="v">1,028</span></div>
+        <div class="bar"><span>HotpotQA low · Pocket</span><div class="track"><div class="fill red" data-w="37.5"></div></div><span class="v">1,126</span></div>
+      </div>
+      <p class="small muted" style="margin-top:8px">Pocket's tokens include building its graph. Red = costs more: on low-concentration streams it can lose by 5–10%.</p>
+    </div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="lbl">LLM calls per query</div><div class="val"><span class="good">1</span></div><div class="note">same as standard RAG: answer + triples together</div></div>
+      <div class="stat"><div class="lbl">Savings, last quarter</div><div class="val"><span class="good">28–34%</span></div><div class="note">NovelBench low / high concentration</div></div>
+      <div class="stat"><div class="lbl">Latency vs standard RAG</div><div class="val">−7% to +68%</div><div class="note">includes triple writing (Table 1)</div></div>
+    </div>
+
+    <h2>Use it today</h2>
+    <ul class="check">
+      <li>Log real queries first. If topics rarely repeat, a graph may not pay off</li>
+      <li>Put a semantic cache (recent + frequent) in front; do graph work only on hits</li>
+      <li>Ask the answering LLM for triples with source doc IDs in the same call, answer first</li>
+      <li>Count reads per chunk; after 2, send its stored triples instead of its text</li>
+      <li>Score new triples by endpoint PageRank percentile; keep the top quarter</li>
+      <li>Start from the authors' code: github.com/senemashak/pocketgraph</li>
+    </ul>
+  </section>
+
+  <!-- ============================ LEVEL 3 · EXPERT ============================ -->
+  <section role="tabpanel" id="p-exp" aria-labelledby="t-exp" hidden>
+    <h2>Setup</h2>
+    <div class="grid2">
+      <div class="card blue"><h4>Query streams</h4><ul class="tight"><li>NovelBench (20 novels, 1,000 each), MedicalBench, MuSiQue, 2Wiki, HotpotQA (3,000 each)</li><li>Zipf entity sampling; original, paraphrase, merge or bridge queries</li><li>Fitted Zipf ≈0.4–0.65 (low) and 0.7–1.0 (high)</li><li>TripClick: real query order, 2020 and 2013–2020</li></ul></div>
+      <div class="card blue"><h4>System &amp; baselines</h4><ul class="tight"><li>Claude Haiku 4.5 + Titan v2 embeddings for every method</li><li>k_doc 5, k_edge 15, ρ 2, τ_route 0.75, τ_dedup 0.90, γ 25%; not tuned</li><li>Offline: LightRAG, MS GraphRAG (local), HippoRAG 2, Youtu-GraphRAG</li><li>Offline runs on NovelBench, MedicalBench, MuSiQue only</li></ul></div>
+    </div>
+    <p class="small muted">TripClick 2020 corpus: ~118K abstracts, ~91% of them distractors. Chunks elsewhere ≈140 tokens.</p>
+
+    <h2>Evidence</h2>
+    <div class="grid2">
+      <div class="card">
+        <p class="chart-title">Edges stored, NovelBench high (Table 1)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>Youtu-GraphRAG</span><div class="track"><div class="fill gray" data-w="100"></div></div><span class="v">468K</span></div>
+          <div class="bar"><span>HippoRAG 2</span><div class="track"><div class="fill gray" data-w="62.1"></div></div><span class="v">291K</span></div>
+          <div class="bar"><span>LightRAG</span><div class="track"><div class="fill gray" data-w="12.6"></div></div><span class="v">59K</span></div>
+          <div class="bar"><span>MS GraphRAG (local)</span><div class="track"><div class="fill gray" data-w="6.35"></div></div><span class="v">30K</span></div>
+          <div class="bar"><span>PocketGraph</span><div class="track"><div class="fill green" data-w="1.15"></div></div><span class="v">5.4K</span></div>
+        </div>
+        <p class="small muted" style="margin-top:6px">−82% vs the smallest offline graph. On MuSiQue: −99%.</p>
+      </div>
+      <div class="card">
+        <p class="chart-title">Filter recall, NovelBench low (Sec. 6, Fig. 5)</p>
+        <div class="bars" data-anim>
+          <div class="bar"><span>Used only (cheapest)</span><div class="track"><div class="fill gray" data-w="71"></div></div><span class="v">71%</span></div>
+          <div class="bar"><span>PageRank · +26 tok/query</span><div class="track"><div class="fill green" data-w="87"></div></div><span class="v">87%</span></div>
+          <div class="bar"><span>All · +119 tok/query</span><div class="track"><div class="fill blue" data-w="100"></div></div><span class="v">100%</span></div>
+        </div>
+        <p class="small muted" style="margin-top:6px">Share of later-needed facts kept. PageRank beats a random mix on 11 of 12 streams.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <p class="chart-title">Retrieval edge recall on the PageRank graph, NovelBench high (Table 3)</p>
+      <div class="bars" data-anim>
+        <div class="bar"><span>Cosine · 15 edges</span><div class="track"><div class="fill blue" data-w="33.0"></div></div><span class="v">33.0</span></div>
+        <div class="bar"><span>Cosine · 24 edges</span><div class="track"><div class="fill blue" data-w="34.9"></div></div><span class="v">34.9</span></div>
+        <div class="bar"><span>Seed &amp; Expand · 15</span><div class="track"><div class="fill gray" data-w="33.9"></div></div><span class="v">33.9</span></div>
+        <div class="bar"><span>Steiner · 15</span><div class="track"><div class="fill gray" data-w="33.8"></div></div><span class="v">33.8</span></div>
+        <div class="bar"><span>Gold in graph (ceiling)</span><div class="track"><div class="fill green" data-w="42.2"></div></div><span class="v">42.2</span></div>
+      </div>
+      <p class="small muted" style="margin-top:6px">Retrievers differ by ≤2 points across streams. What gets stored matters more than how it's retrieved.</p>
+    </div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="lbl">Offline baselines' total tokens</div><div class="val">5–93×</div><div class="note">PocketGraph's, which has the top ACC (avg., Fig. 3)</div></div>
+      <div class="stat"><div class="lbl">Per-query tokens vs offline</div><div class="val"><span class="good">≥74% fewer</span></div><div class="note">and ≥54% less time per query</div></div>
+      <div class="stat"><div class="lbl">ACC vs standard RAG</div><div class="val">−8% to +4%</div><div class="note">best on NovelBench, MuSiQue; worst on 2Wiki, HotpotQA</div></div>
+    </div>
+
+    <h2>The maths, one line each</h2>
+    <div class="eqcard card">
+      <div class="say"><b>1 · Route</b>: use the graph only if a cached query is close enough</div>
+      <div class="eq">hit(q<sub>t</sub>) ⇔ ∃ q ∈ Q<sub>R</sub> ∪ Q<sub>F</sub> : cos(φ(q<sub>t</sub>), φ(q)) ≥ τ<sub>route</sub></div>
+      <div class="say"><b>2 · Score a candidate edge</b> by how central its endpoints already are (new entity = 0)</div>
+      <div class="eq">π(e) = pr(s) + pr(o),  keep if used or π(e) in top γ of S</div>
+      <div class="say"><b>3 · PageRank</b>: walk to a neighbour with prob. β = 0.85, else jump anywhere</div>
+      <div class="eq">pr(v) = percentile of stationary prob. of v</div>
+      <div class="say"><b>4 · Switch</b> a passage to its stored facts once read ρ times</div>
+      <div class="eq">c<sub>d</sub> ≥ ρ = 2  ⇒  send facts(d), not text(d)</div>
+      <div class="say"><b>5 · Stream</b>: pick an entity by rank with Zipf odds; bigger s = more repetition</div>
+      <div class="eq">P(r) ∝ r<sup>−s</sup>,  r = 1…K</div>
+      <div class="say"><b>6 · ACC</b> (GraphRAG-Bench): statement F1 mixed with embedding similarity</div>
+      <div class="eq">ACC = 0.75·F1<sub>stmt</sub> + 0.25·(1 + cos)/2</div>
+    </div>
+
+    <h2>Versus prior work (Table 2)</h2>
+    <div class="scrollx">
+    <table>
+      <thead><tr><th>Method</th><th>No upfront build</th><th>Query-driven</th><th>Keeps graph</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>MS GraphRAG, LightRAG, HippoRAG 2</td><td>✗</td><td>✗</td><td>✗</td><td>full corpus graph before queries</td></tr>
+        <tr><td>Youtu-GraphRAG</td><td>✗</td><td>✗</td><td>✗</td><td>agentic, several LLM calls per query</td></tr>
+        <tr><td>LazyGraphRAG</td><td>✗</td><td>✓</td><td>✓</td><td>light concept graph; LLM work moved to query time</td></tr>
+        <tr><td>LogicRAG</td><td>✓</td><td>✓</td><td>✗</td><td>per-query graph, discarded after</td></tr>
+        <tr><td>Mem0<sup>g</sup></td><td>✓</td><td>✓</td><td>✓</td><td>several LLM calls per graph update</td></tr>
+        <tr><td>EvoGraph-R1, Graph-R1 …</td><td>✗</td><td>some</td><td>some</td><td>need RL training</td></tr>
+        <tr><td><b>PocketGraph</b></td><td>✓</td><td>✓</td><td>✓</td><td>1 call; total cost can beat standard RAG</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h2>Limitations (stated in the paper)</h2>
+    <div class="chips">
+      <span class="chip warn">Weak on low-concentration streams: +5–10% tokens on 3 of them</span>
+      <span class="chip warn">Latency often above standard RAG (sequential output)</span>
+      <span class="chip warn">ACC 4–8% lower on 2Wiki and HotpotQA</span>
+      <span class="chip warn">No pruning: stale facts are never removed</span>
+      <span class="chip warn">Parameters not tuned</span>
+      <span class="chip warn">Offline baselines run on 3 corpora only</span>
+      <span class="chip warn">TripClick questions are LLM-written (order is real)</span>
+    </div>
+
+    <h2>Open questions</h2>
+    <div class="chips">
+      <span class="chip">What happens when source documents are edited?</span>
+      <span class="chip">How much more with tuned γ, ρ and cache size?</span>
+      <span class="chip">Shared graph across many users or tenants?</span>
+      <span class="chip">Does it cut turns for multi-step agents?</span>
+      <span class="chip">Triple quality with smaller or weaker LLMs?</span>
+    </div>
+  </section>
+
+  <h2>Glossary</h2>
+  <details><summary>RAG and GraphRAG</summary><p>RAG fetches passages and adds them to the prompt. GraphRAG also stores facts as a graph of entities and relations, to link evidence across documents.</p></details>
+  <details><summary>Triple / edge / relation</summary><p>One fact as subject → relation → object, e.g. "Mary Shelley → wrote → Frankenstein".</p></details>
+  <details><summary>Offline vs online graph</summary><p>Offline: built from the whole corpus before any query. Online: grown while queries are answered.</p></details>
+  <details><summary>LRU and LFU caches</summary><p>When full, LRU evicts the entry used longest ago; LFU evicts the entry used least often.</p></details>
+  <details><summary>PageRank</summary><p>How often a random walk on the graph visits a node. High for well-connected entities.</p></details>
+  <details><summary>Zipf / concentration</summary><p>A few topics get most of the queries. A larger exponent means more repetition.</p></details>
+  <details><summary>Multi-hop question</summary><p>Needs facts chained from several passages, e.g. "Where was the author of Frankenstein born?"</p></details>
+  <details><summary>ACC, ROUGE-L, Answer F1</summary><p>Answer-quality scores: LLM-judged statement match, word-overlap, and the authors' unit-by-unit LLM judge.</p></details>
+  <details><summary>Filter recall, gold in graph</summary><p>Share of later-needed facts the filter kept; share of a query's needed facts already in the graph when it arrives.</p></details>
+  <details><summary>Pareto frontier</summary><p>The best quality you can get at each cost. Improving it means better quality, lower cost, or both.</p></details>
+
+  <footer>
+    Source: Işık, Mishra, Nagesh, Saberi &amp; Wagner, "PocketGraph: Just-in-Time Knowledge Graphs for Efficient RAG",
+    <a href="https://arxiv.org/abs/2612.31845">arXiv:2612.31845</a> (v1, 19 Dec 2026). Numbers are from the paper.
+    Charts marked "illustration" show the idea, not measured data. AI-written summary; check against the paper before relying on it.
+    Part of <a href="../index.html">ai-armory paper explainers</a>.
+  </footer>
+</div>
+
+<script>
+(function () {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* tabs */
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function select(tab, focus) {
+    tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on; });
+    if (focus) tab.focus();
+    try { history.replaceState(null, '', '#' + tab.id.slice(2)); } catch (e) {}
+    animateBars(document.getElementById(tab.getAttribute('aria-controls')));
+    if (tab.id === 't-plain') playStory();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t, false));
+    t.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        select(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true); e.preventDefault(); }
+    });
+  });
+
+  /* before/after story */
+  let storyTimers = [];
+  function playStory() {
+    storyTimers.forEach(clearTimeout); storyTimers = [];
+    document.querySelectorAll('#story .chat').forEach(chat => {
+      const msgs = [...chat.querySelectorAll('.msg')];
+      msgs.forEach(m => m.classList.remove('show'));
+      msgs.forEach((m, i) => storyTimers.push(setTimeout(() => m.classList.add('show'), reduce ? 0 : 300 + i * 900)));
+    });
+  }
+  document.getElementById('replay').addEventListener('click', playStory);
+
+  /* bars animate when their panel opens */
+  function animateBars(scope) {
+    const fills = scope.querySelectorAll('[data-anim] .fill');
+    fills.forEach(f => { f.style.width = '0'; });
+    setTimeout(() => fills.forEach(f => { f.style.width = f.dataset.w + '%'; }), 60);
+  }
+
+  /* edge filter demo */
+  document.getElementById('lightToks').addEventListener('click', e => {
+    const t = document.getElementById('toks'); t.classList.toggle('lit');
+    e.target.textContent = t.classList.contains('lit') ? 'Reset' : 'Run the filter';
+  });
+
+  /* step player */
+  const steps = [
+    { n:[1], e:[], t:'<b>1.</b> A query arrives and is embedded once. Standard RAG needs this embedding anyway.' },
+    { n:[1,2], e:[1], t:'<b>2.</b> The router compares it to two caches of past queries: recent (LRU) and frequent (LFU). Hit = cosine ≥ 0.75.' },
+    { n:[2,3], e:[2], t:'<b>3.</b> Miss: answer with plain standard RAG and add the query to the caches. No graph work for one-off topics.' },
+    { n:[2,4], e:[3], t:'<b>4.</b> Hit: update the matched cache entry, then retrieve the top 5 passages by vector search.' },
+    { n:[4,5], e:[4], t:'<b>5.</b> Passages already read twice are swapped for their stored facts. Add the top 15 graph edges by cosine.' },
+    { n:[5,6], e:[5], t:'<b>6.</b> One LLM call writes the answer first, then "used" and "other" triples, each citing its source passage.' },
+    { n:[6,7], e:[6], t:'<b>7.</b> Deduplicate: match endpoints to existing entities and drop repeated relations (cosine above 0.90).' },
+    { n:[7,8], e:[7], t:'<b>8.</b> Filter: keep every used triple, plus other triples whose PageRank score is in the top 25% seen so far.' },
+    { n:[8,9,5], e:[8,9], t:'<b>9.</b> The graph grows around popular entities. Once all retrieved passages are switched, extraction stops and so does growth.' }
+  ];
+  const pipe = document.getElementById('pipe');
+  const nodes = [...pipe.querySelectorAll('.node')], edges = [...pipe.querySelectorAll('.edge')];
+  const cap = pipe.querySelector('.caption'), dots = pipe.querySelector('.dots');
+  const playBtn = pipe.querySelector('[data-act="play"]');
+  steps.forEach(() => dots.appendChild(document.createElement('span')));
+  let cur = -1, timer = null;
+  function show(i) {
+    cur = i; const s = steps[i];
+    nodes.forEach(g => { const on = s.n.includes(+g.dataset.n); g.classList.toggle('dim', !on); g.classList.toggle('active', on); });
+    edges.forEach(p => { const on = s.e.includes(+p.dataset.s); p.classList.toggle('dim', !on); p.classList.toggle('flow', on);
+      p.setAttribute('stroke', on ? 'var(--ink)' : 'var(--muted)'); });
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+    cap.innerHTML = s.t;
+  }
+  function stop() { clearInterval(timer); timer = null; playBtn.textContent = '▶ Play'; }
+  function showAll() {
+    stop(); cur = -1;
+    nodes.forEach(g => g.classList.remove('dim', 'active'));
+    edges.forEach(p => { p.classList.remove('dim', 'flow'); p.setAttribute('stroke', 'var(--muted)'); });
+    [...dots.children].forEach(d => d.classList.remove('on'));
+    cap.innerHTML = '<b>Overview.</b> Repeat topics use and grow the graph; one-off queries get plain RAG. Press ▶ Play to step through.';
+  }
+  function play() {
+    if (timer) return stop();
+    playBtn.textContent = '❚❚ Pause';
+    show(cur < 0 || cur >= steps.length - 1 ? 0 : cur + 1);
+    timer = setInterval(() => { if (cur >= steps.length - 1) return stop(); show(cur + 1); }, reduce ? 4000 : 2600);
+  }
+  playBtn.addEventListener('click', play);
+  pipe.querySelector('[data-act="next"]').addEventListener('click', () => { stop(); show(Math.min(steps.length - 1, cur + 1)); });
+  pipe.querySelector('[data-act="prev"]').addEventListener('click', () => { stop(); show(Math.max(0, cur - 1)); });
+  pipe.querySelector('[data-act="all"]').addEventListener('click', showAll);
+  showAll();
+
+  /* start */
+  const map = { plain:'t-plain', eng:'t-eng', exp:'t-exp' };
+  select(document.getElementById(map[location.hash.slice(1)] || 't-plain'), false);
+})();
+</script>
+</body>
+</html>
